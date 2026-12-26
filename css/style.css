@@ -1,7 +1,7 @@
 /* Couleurs reprises des panneaux routiers : vert (voyages), bleu services (EV), jaune (hébergements), brun touristique (activités). */
 :root{color-scheme:light dark;--fond:light-dark(#f2f4f3,#101513);--encre:light-dark(#14211c,#eef4f1);--doux:light-dark(#53625b,#a5b4ad);--feuille:light-dark(#fff,#1b2320);--trait:light-dark(#d5dcd8,#35413c);
 --vert:#00694a;--bleu:#0b57a4;--jaune:#f7c600;--brun:#7c4521;--c:var(--vert);--ct:#fff;--titre:"DIN Alternate","Avenir Next Condensed","Bahnschrift",system-ui,sans-serif;--pied:calc(58px + env(safe-area-inset-bottom))}
-.ev{--c:var(--bleu);--ct:#fff}.heb{--c:var(--jaune);--ct:#1a1a1a}.act{--c:var(--brun);--ct:#fff}.etape{--c:light-dark(#53625b,#5d6d66);--ct:#fff}
+.ev{--c:var(--bleu);--ct:#fff}.heb{--c:var(--jaune);--ct:#1a1a1a}.act{--c:var(--brun);--ct:#fff}.tra{--c:#a81e2b;--ct:#fff}.frais,.etape{--c:light-dark(#53625b,#5d6d66);--ct:#fff}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--fond)}
 body{margin:0;min-height:100vh;color:var(--encre);background:var(--fond);font:17px/1.4 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
@@ -25,7 +25,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .actions{display:flex;gap:10px}.actions .plein{flex:2}.actions>*{flex:1}
 .avis{display:block;background:light-dark(#fff3c2,#453a0d);border-radius:10px;padding:12px 14px;margin:0 0 10px;text-decoration:none;font-size:16px}
 
-.seul{margin:4px 0 8px}.trois{display:grid;grid-template-columns:auto auto auto;gap:8px}.trois .bouton{padding:8px 10px;font-size:16px;margin:0}
+.seul{margin:4px 0 8px}.quatre{display:grid;grid-template-columns:1fr 1fr;gap:8px}.quatre .bouton{margin:0}
+.paiement:not(:has([value=acompte]:checked))>.champ:last-child{display:none}
 .isoles{padding:6px 16px;margin:0}.isoles .ligne:first-child{border:0}
 
 /* Panneaux de voyage : pointillés (idée), plein (réservé), clair (réalisé) */
@@ -40,7 +41,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .statuts .fait i{background:light-dark(var(--vert),#4fb38f)}.statuts [aria-pressed=true]{color:var(--encre);font-weight:700}
 
 .bloc{background:var(--feuille);border-radius:12px;padding:16px;margin:0 0 12px}.bloc>h2:first-child{margin-top:0}
-.bloc.ev,.bloc.heb,.bloc.act{border-top:6px solid var(--c)}
+.bloc.ev,.bloc.heb,.bloc.act,.bloc.frais{border-top:6px solid var(--c)}
 .bloc h3 .mini{display:inline-grid;margin-left:8px}
 .pastille{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:var(--ct);flex:none}.pastille svg{width:22px;height:22px}
 .corps{flex:1}.corps b{font-weight:650}
@@ -85,3 +86,4 @@ input[type=search]{-webkit-appearance:none;appearance:none;margin-bottom:10px}
 .placer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--fond);color:var(--encre)}.placer[open]{display:flex;flex-direction:column}#carte-placer{flex:1}
 .pied{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:12px 16px calc(6px + env(safe-area-inset-bottom))}.pied p{grid-column:1/-1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.frais .compte{grid-template-columns:1fr auto}.frais .compte dd{white-space:nowrap}

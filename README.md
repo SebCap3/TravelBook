@@ -13,7 +13,7 @@ Commencer la saisie depuis l'icône : Safari et l'application installée ont cha
 
 - **Fiches** (`lieux`) : une station, un hébergement ou une activité, enregistré une seule fois.
 - **Voyages** (`voyages`) : statut Idée, Réservé ou Réalisé. Un trajet isolé est un voyage dont `forme` vaut `trajet` (Prévu ou Fait).
-- **Passages** (`passages`) : le lien entre une fiche, une date et éventuellement un voyage.
+- **Passages** (`passages`) : le lien entre une fiche, une date et éventuellement un voyage. Les transports (`tra`), étapes libres (`etape`) et frais (`frais`) n'ont pas de fiche.
 
 | Fichier | Rôle |
 |---|---|

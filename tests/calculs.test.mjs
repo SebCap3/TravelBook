@@ -47,3 +47,17 @@ test('anciennes données : un voyage sans forme reste un voyage', () => {
   const b = normalise({ voyages: [{ id: 'a', nom: 'A', statut: 'reserve' }, { id: 'b', nom: 'B', statut: 'reserve', forme: 'trajet' }] });
   assert.deepEqual(b.voyages.map(v => [v.forme, v.statut]), [['voyage', 'reserve'], ['trajet', 'idee']]);
 });
+test('récapitulatif : payé, acompte, recharge faite et frais par catégorie', () => {
+  const d = C.depenses([p({ genre: 'heb', prix: 300, paiement: 'acompte', acompte: 90 }), p({ genre: 'tra', prix: 59.9, paiement: 'oui' }), p({ genre: 'ev', prix: 10.1, statut: 'realise' }), p({ genre: 'ev', prix: 5 }),
+    p({ genre: 'frais', type: 'Péage', prix: 12.3, paiement: 'oui' }), p({ genre: 'frais', type: 'Péage', prix: 1, paiement: 'non' })]);
+  assert.deepEqual([d.total, d.paye, d.reste], [388.3, 172.3, 216]);
+  assert.deepEqual(d.autres, { 'Péage': 13.3 });
+});
+test('un trajet de nuit compte comme hébergement', () => {
+  const r = C.programme({ debut: '2027-07-10', fin: '2027-07-12' }, [p({ genre: 'tra', date: '2027-07-10', fin: '2027-07-11' }), p({ genre: 'frais', date: '2027-07-20' })]);
+  assert.deepEqual(r.jours.map(j => j.nuitLibre), [false, true, false]);
+});
+test('anciennes données : un passage réalisé est repris comme payé', () => {
+  const b = normalise({ lieux: [{ id: 'l', genre: 'act', nom: 'Zoo' }], passages: [{ id: 'a', genre: 'act', lieu: 'l', statut: 'realise', prix: 20 }, { id: 'b', genre: 'act', lieu: 'l', statut: 'reserve', prix: 20 }, { id: 't', genre: 'tra', type: 'Train' }] });
+  assert.deepEqual(b.passages.map(x => x.paiement), ['oui', 'non', 'non']);
+});

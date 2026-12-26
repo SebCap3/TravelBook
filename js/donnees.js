@@ -13,10 +13,12 @@ const LISTES = {
   act: ['Zoo', 'Randonnée', 'Balade à vélo', 'Marché', "Parc d'attractions", 'Musée', 'Visite', 'Plage'],
   com: ['Toilettes', 'Restaurant', 'Restauration rapide', 'Café', 'Boulangerie', 'Supermarché', 'Boutiques', 'Aire de jeux', 'Parc ou balade', 'Hôtel'],
   plat: ['Booking', 'Airbnb', 'Abritel', 'En direct'],
+  mode: ['Train', 'Avion', 'Bus', 'Métro', 'Tramway', 'Bateau', 'Taxi ou VTC', 'Voiture de location'],
+  frais: ['Péage', 'Parking', 'Repas', 'Courses', 'Souvenirs', 'Assurance'],
 };
-export const NOMS_LISTES = { heb: "Types d'hébergement", act: "Types d'activité", com: 'Commodités', plat: 'Plateformes' };
+export const NOMS_LISTES = { heb: "Types d'hébergement", act: "Types d'activité", com: 'Commodités', plat: 'Plateformes', mode: 'Moyens de transport', frais: 'Catégories de frais' };
 
-const vide = () => ({ voyages: [], lieux: [], passages: [], listes: { heb: [], act: [], com: [], plat: [] }, modifie: 0, exporte: 0 });
+const vide = () => ({ voyages: [], lieux: [], passages: [], listes: { heb: [], act: [], com: [], plat: [], mode: [], frais: [] }, modifie: 0, exporte: 0 });
 
 const txt = (v, max = 4000) => typeof v === 'string' ? v.slice(0, max) : '';
 const num = v => typeof v === 'number' ? nombre(v) : null;
@@ -41,8 +43,11 @@ export function normalise(b) {
   // Un trajet isolé n'a que deux statuts : prévu ou fait.
   r.voyages.forEach(v => { if (v.forme === 'trajet' && v.statut === 'reserve') v.statut = 'idee'; });
   const vs = new Set(r.voyages.map(v => v.id)), ls = new Map(r.lieux.map(l => [l.id, l]));
-  r.passages = liste(b.passages).filter(p => p.genre === 'etape' ? vs.has(p.voyage) : ls.get(p.lieu)?.genre === p.genre).map(p => ({
-    id: p.id, genre: p.genre, voyage: vs.has(p.voyage) ? p.voyage : null, lieu: p.genre === 'etape' ? null : p.lieu, nom: txt(p.nom, 200),
+  r.passages = liste(b.passages).filter(p => p.genre === 'tra' ? true : p.genre === 'etape' || p.genre === 'frais' ? vs.has(p.voyage) : ls.get(p.lieu)?.genre === p.genre).map(p => ({
+    id: p.id, genre: p.genre, voyage: vs.has(p.voyage) ? p.voyage : null, lieu: ls.has(p.lieu) ? p.lieu : null, nom: txt(p.nom, 200),
+    type: txt(p.type, 60), de: txt(p.de, 200), vers: txt(p.vers, 200), numero: txt(p.numero, 100), arrivee: /^\d\d:\d\d$/.test(p.arrivee) ? p.arrivee : '',
+    // Avant l'ajout du paiement : ce qui était réalisé est considéré comme payé.
+    paiement: parmi(p.paiement, ['non', 'acompte', 'oui'], p.statut === 'realise' ? 'oui' : 'non'), acompte: num(p.acompte),
     statut: parmi(p.statut, Object.keys(STATUTS), 'idee'), sens: parmi(p.sens, ['aller', 'place', 'retour'], 'aller'), ordre: num(p.ordre) || 0,
     date: date(p.date), fin: date(p.fin), heure: /^\d\d:\d\d$/.test(p.heure) ? p.heure : '', prix: num(p.prix), kwh: num(p.kwh), minutes: num(p.minutes),
     plateforme: txt(p.plateforme, 60), reference: txt(p.reference, 100), annulation: date(p.annulation), notes: txt(p.notes) }));

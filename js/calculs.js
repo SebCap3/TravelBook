@@ -43,7 +43,8 @@ export function distance(a, b) {
 export const finSejour = p => p.fin && p.fin > p.date ? p.fin : ajoute(p.date, 1);
 
 // Programme jour par jour : départs du matin, étapes et activités, puis où l'on dort.
-export function programme(voyage, passages) {
+export function programme(voyage, tous) {
+  const passages = tous.filter(p => p.genre !== 'frais');
   const dates = new Set(), sansDate = [];
   if (voyage.debut && voyage.fin && voyage.fin >= voyage.debut && ecart(voyage.debut, voyage.fin) <= 120)
     for (let d = voyage.debut; d <= voyage.fin; d = ajoute(d, 1)) dates.add(d);
@@ -53,21 +54,36 @@ export function programme(voyage, passages) {
     if (p.genre === 'heb') dates.add(finSejour(p));
   }
   const nuits = passages.filter(p => p.genre === 'heb' && p.date);
+  // Un train ou un vol de nuit tient lieu d'hébergement.
+  const enRoute = d => passages.some(p => p.genre === 'tra' && p.date && p.date <= d && d < p.fin);
   const jours = [...dates].sort().map(date => ({
     date,
     departs: nuits.filter(p => finSejour(p) === date),
     items: passages.filter(p => p.genre !== 'heb' && p.date === date)
       .sort((a, b) => (a.heure || '99').localeCompare(b.heure || '99') || a.ordre - b.ordre),
     nuits: nuits.filter(p => p.date <= date && date < finSejour(p)),
-    nuitLibre: !!(voyage.debut && voyage.fin && date >= voyage.debut && date < voyage.fin) && !nuits.some(p => p.date <= date && date < finSejour(p)),
+    nuitLibre: !!(voyage.debut && voyage.fin && date >= voyage.debut && date < voyage.fin) && !enRoute(date) && !nuits.some(p => p.date <= date && date < finSejour(p)),
   }));
   return { jours, sansDate };
 }
 
+// Une recharge ou une étape se paie sur place : elle est payée dès qu'elle est faite.
+export function montantPaye(p) {
+  const prix = p.prix || 0;
+  if (p.genre === 'ev' || p.genre === 'etape') return p.statut === 'realise' ? prix : 0;
+  return p.paiement === 'oui' ? prix : p.paiement === 'acompte' ? Math.min(p.acompte || 0, prix) : 0;
+}
+// Totaux en centimes pour éviter les écarts d'arrondi. `autres` détaille les frais par catégorie.
 export function depenses(passages) {
-  const t = { ev: 0, heb: 0, act: 0, etape: 0 };
-  for (const p of passages) t[p.genre] += p.prix || 0;
-  return { ...t, total: Math.round((t.ev + t.heb + t.act + t.etape) * 100) / 100 };
+  const t = { ev: 0, heb: 0, act: 0, etape: 0, tra: 0, frais: 0 }, autres = {}, c = n => Math.round(n * 100);
+  let total = 0, paye = 0;
+  for (const p of passages) {
+    const n = c(p.prix || 0);
+    t[p.genre] += n; total += n; paye += c(montantPaye(p));
+    if (p.genre === 'frais') autres[p.type] = (autres[p.type] || 0) + n;
+  }
+  const e = o => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, n / 100]));
+  return { ...e(t), autres: e(autres), total: total / 100, paye: paye / 100, reste: (total - paye) / 100 };
 }
 
 // Annulations encore possibles dans les `n` prochains jours.
