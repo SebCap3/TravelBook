@@ -1,0 +1,14 @@
+{
+  "name": "TravelBook",
+  "short_name": "TravelBook",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f4f3",
+  "theme_color": "#00694a",
+  "icons": [
+    { "src": "icones/icone-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

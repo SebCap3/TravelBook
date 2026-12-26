@@ -1,0 +1,120 @@
+import { base, trouve, pose, passagesDuVoyage, supprimeVoyage, enregistre, nouvelId, rappelSauvegarde, STATUTS } from '../donnees.js';
+import { aujourdhui, ecart, periode, dateCourte, dateJour, programme, depenses, annulations, euros, nombre, lienWeb } from '../calculs.js';
+import { esc, icone, entete, champ, chiffre, zone, puces, toast, versPlans } from '../ui.js';
+
+const ETAPES = Object.keys(STATUTS);
+export const avancement = s => `<span class="avance" data-s="${s}"><i></i><i></i><i></i><b>${STATUTS[s]}</b></span>`;
+
+function quand(v, j) {
+  if (!v.debut || v.statut === 'realise') return '';
+  const n = ecart(j, v.debut);
+  if (n > 0) return n === 1 ? 'demain' : `dans ${n} jours`;
+  if (v.fin ? j <= v.fin : n === 0) return 'en cours';
+  return 'dates passées';
+}
+
+const carte = (v, j) => {
+  const q = quand(v, j);
+  return `<a class="panneau ${v.statut}" href="#/v/${v.id}"><strong>${esc(v.nom)}</strong>${v.destination ? `<span>${esc(v.destination)}</span>` : ''}
+  <span class="bas">${avancement(v.statut)}<em>${esc(periode(v.debut, v.fin) || 'Dates à définir')}${q ? `<br>${q}` : ''}</em></span></a>`;
+};
+
+export function vueVoyages() {
+  const j = aujourdhui(), par = s => base.voyages.filter(v => v.statut === s);
+  const croissant = (a, b) => (a.debut || '9').localeCompare(b.debut || '9');
+  const groupes = [['Réservés', par('reserve').sort(croissant)], ['Idées', par('idee').sort(croissant)], ['Réalisés', par('realise').sort((a, b) => (b.debut || '').localeCompare(a.debut || ''))]];
+  const alertes = annulations(base.passages, j);
+  return entete('Voyages', '', `<a class="rond" href="#/reglages" aria-label="Réglages et sauvegarde">${icone('reglages')}</a>`) +
+    (rappelSauvegarde() ? `<a class="avis" href="#/reglages"><b>Sauvegarde à faire.</b> Des changements n'existent que sur ce téléphone.</a>` : '') +
+    alertes.map(p => `<a class="avis" href="#/p/${p.id}"><b>${esc(trouve('lieux', p.lieu)?.nom)}</b> : annulation possible jusqu'au ${dateCourte(p.annulation)}.</a>`).join('') +
+    `<a class="bouton plein" href="#/v/nouveau">Nouveau voyage</a>` +
+    (base.voyages.length ? groupes.filter(g => g[1].length).map(([t, l]) => `<h2>${t}</h2><div class="pile">${l.map(v => carte(v, j)).join('')}</div>`).join('')
+      : `<p class="vide">Un voyage commence par une idée : un nom suffit. Les dates, l'hébergement, le trajet et les activités s'ajoutent ensuite.</p>`);
+}
+
+export function formVoyage(i) {
+  const v = trouve('voyages', i) || { statut: 'idee' };
+  return entete(v.id ? 'Modifier le voyage' : 'Nouveau voyage', v.id ? `#/v/${v.id}` : '#/voyages') + `<form data-form="voyage" data-id="${v.id || ''}">
+    ${champ('Nom', 'nom', v.nom, 'required maxlength="200" placeholder="Vacances d\'été"')}
+    ${champ('Destination', 'destination', v.destination, 'maxlength="200"')}
+    <div class="duo">${champ('Départ', 'debut', v.debut, 'type="date"')}${champ('Retour', 'fin', v.fin, 'type="date"')}</div>
+    ${puces('Statut', 'statut', Object.entries(STATUTS), v.statut)}
+    ${chiffre('Budget prévu (€)', 'budget', v.budget)}
+    ${champ('Lien ABRP aller', 'abrpAller', v.abrpAller, 'inputmode="url" autocapitalize="off"')}
+    ${champ('Lien ABRP retour', 'abrpRetour', v.abrpRetour, 'inputmode="url" autocapitalize="off"')}
+    ${zone('Notes', 'notes', v.notes)}
+    <p class="erreur" role="alert"></p><button class="bouton plein">Enregistrer</button></form>
+    ${v.id ? `<button class="bouton danger" data-act="supprime-voyage" data-id="${v.id}">Supprimer le voyage</button>` : ''}`;
+}
+
+export function enregistreVoyage(f, i) {
+  const d = Object.fromEntries(f);
+  if (d.debut && d.fin && d.fin < d.debut) throw new Error('Le retour est avant le départ.');
+  for (const k of ['abrpAller', 'abrpRetour']) if (d[k].trim() && !lienWeb(d[k])) throw new Error("Le lien ABRP n'est pas une adresse web.");
+  if (d.budget.trim() && nombre(d.budget) === null) throw new Error("Le budget n'est pas un nombre.");
+  const avant = trouve('voyages', i);
+  const v = { id: i || nouvelId(), nom: d.nom.trim() || 'Voyage', destination: d.destination.trim(), debut: d.debut, fin: d.fin, statut: d.statut, budget: nombre(d.budget),
+    abrpAller: lienWeb(d.abrpAller), abrpRetour: lienWeb(d.abrpRetour), notes: d.notes.trim() };
+  pose('voyages', v);
+  if (avant && avant.statut !== v.statut) suiteStatut(v);
+  return `#/v/${v.id}`;
+}
+
+function suiteStatut(v) {
+  if (v.statut !== 'realise') return;
+  const reste = passagesDuVoyage(v.id).filter(p => p.statut !== 'realise');
+  if (reste.length && confirm(`Marquer aussi comme réalisés les ${reste.length} éléments de ce voyage qui ne le sont pas encore ?`)) { reste.forEach(p => p.statut = 'realise'); enregistre(); }
+}
+export function changeStatut(i, s) { const v = trouve('voyages', i); v.statut = s; enregistre(); suiteStatut(v); }
+export function retireVoyage(i) {
+  if (!confirm('Supprimer ce voyage ? Les fiches et les passages déjà réalisés restent dans les carnets.')) return false;
+  supprimeVoyage(i); toast('Voyage supprimé'); return true;
+}
+
+export const nomPassage = p => p.lieu ? trouve('lieux', p.lieu)?.nom || '' : p.nom;
+export const statutPassage = p => p.genre === 'ev' || p.genre === 'etape' ? (p.statut === 'realise' ? 'Fait' : 'Prévu') : STATUTS[p.statut];
+export const ligne = (p, detail, extra = '') => `<div class="ligne"><a href="#/p/${p.id}"><span class="pastille ${p.genre}">${icone(p.genre)}</span>
+  <span class="corps"><b>${esc(nomPassage(p))}</b><small>${detail}</small></span></a>${extra}</div>`;
+
+const details = p => [statutPassage(p), p.genre === 'heb' ? periode(p.date, p.fin) : p.date && dateCourte(p.date), p.heure, p.genre === 'heb' && p.plateforme, p.prix != null && euros(p.prix)].filter(Boolean).map(esc).join(' · ');
+
+export function vueVoyage(i) {
+  const v = trouve('voyages', i); if (!v) return null;
+  const ps = passagesDuVoyage(i), j = aujourdhui(), dep = depenses(ps), pr = programme(v, ps);
+  const de = g => ps.filter(p => p.genre === g).sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || (a.heure || '99').localeCompare(b.heure || '99'));
+  const trajet = s => ps.filter(p => ['ev', 'etape'].includes(p.genre) && p.sens === s).sort((a, b) => a.ordre - b.ordre);
+  const plans = p => { const l = trouve('lieux', p.lieu) || { nom: p.nom }; return `<a class="mini" href="${esc(versPlans(l))}" target="_blank" rel="noopener">Plans</a>`; };
+  const sens = (s, t, abrp) => {
+    const l = trajet(s);
+    return `<h3>${t}${abrp ? ` <a class="mini" href="${esc(abrp)}" target="_blank" rel="noopener">Ouvrir ABRP</a>` : ''}</h3>${l.map((p, k) => ligne(p, details(p),
+      plans(p) + (k ? `<button class="mini carre" data-act="monte" data-id="${p.id}" aria-label="Monter ${esc(nomPassage(p))}">${icone('haut')}</button>` : ''))).join('')}
+      <div class="ajouts"><a href="#/choisir/ev?v=${i}&s=${s}">+ Station</a><a href="#/p/nouveau?g=etape&v=${i}&s=${s}">+ Étape libre</a></div>`;
+  };
+  const passe = v.statut !== 'realise' && (v.fin || v.debut) && (v.fin || v.debut) < j;
+  const texteJour = p => [p.heure, p.genre === 'ev' ? 'Recharge' : '', statutPassage(p)].filter(Boolean).join(' · ');
+  return entete(v.nom, '#/voyages', `<a class="mini" href="#/v/${i}/modifier">Modifier</a>`) + `
+  <p class="sous">${[v.destination, periode(v.debut, v.fin)].filter(Boolean).map(esc).join(' · ') || 'Dates et destination à définir'}</p>
+  <div class="statuts" role="group" aria-label="Statut du voyage">${ETAPES.map((s, k) => `<button data-act="statut" data-id="${i}" data-s="${s}" aria-pressed="${s === v.statut}" class="${k <= ETAPES.indexOf(v.statut) ? 'fait' : ''}"><i></i>${STATUTS[s]}</button>`).join('')}</div>
+  ${passe ? `<p class="avis">Les dates sont passées. Si le voyage a eu lieu, le passer en « Réalisé ».</p>` : ''}
+  ${annulations(ps, j).map(p => `<a class="avis" href="#/p/${p.id}"><b>${esc(nomPassage(p))}</b> : annulation possible jusqu'au ${dateCourte(p.annulation)}.</a>`).join('')}
+  <section class="bloc heb"><h2>Hébergements</h2>${de('heb').map(p => ligne(p, details(p), plans(p))).join('')}<div class="ajouts"><a href="#/choisir/heb?v=${i}">+ Hébergement</a></div></section>
+  <section class="bloc ev"><h2>Trajet</h2>${sens('aller', 'Aller', v.abrpAller)}${sens('place', 'Sur place')}${sens('retour', 'Retour', v.abrpRetour)}</section>
+  <section class="bloc act"><h2>Activités</h2>${de('act').map(p => ligne(p, details(p), plans(p))).join('')}<div class="ajouts"><a href="#/choisir/act?v=${i}">+ Activité</a></div></section>
+  <section class="bloc"><h2>Programme</h2>${pr.jours.length ? pr.jours.map(d => `<div class="jour"><h3>${dateJour(d.date)}</h3>
+    ${d.departs.map(p => `<p>Départ de ${esc(nomPassage(p))}</p>`).join('')}
+    ${d.items.map(p => ligne(p, esc(texteJour(p)))).join('')}
+    ${d.nuits.map(p => `<p class="nuit">Nuit : <a href="#/p/${p.id}">${esc(nomPassage(p))}</a></p>`).join('')}
+    ${d.nuitLibre ? '<p class="nuit libre">Nuit : hébergement à trouver</p>' : ''}</div>`).join('') : `<p class="sous">Le programme se remplit dès que le voyage ou ses éléments ont une date.</p>`}
+    ${pr.jours.length && pr.sansDate.length ? `<div class="jour"><h3>Sans date</h3>${pr.sansDate.map(p => ligne(p, esc(statutPassage(p)))).join('')}</div>` : ''}</section>
+  <section class="bloc"><h2>Budget</h2><dl class="compte">${[['Hébergements', dep.heb], ['Recharges et étapes', dep.ev + dep.etape], ['Activités', dep.act]].map(([t, n]) => `<dt>${t}</dt><dd>${euros(n)}</dd>`).join('')}
+    <dt><b>Total saisi</b></dt><dd><b>${euros(dep.total)}</b></dd>${v.budget != null ? `<dt>${dep.total > v.budget ? 'Dépassement' : 'Reste'} sur ${euros(v.budget)}</dt><dd>${euros(Math.round(Math.abs(v.budget - dep.total) * 100) / 100)}</dd>` : ''}</dl></section>
+  ${v.notes ? `<section class="bloc"><h2>Notes</h2><p class="texte">${esc(v.notes)}</p></section>` : ''}`;
+}
+
+export function monte(i) {
+  const p = trouve('passages', i);
+  const l = passagesDuVoyage(p.voyage).filter(x => ['ev', 'etape'].includes(x.genre) && x.sens === p.sens).sort((a, b) => a.ordre - b.ordre);
+  const k = l.indexOf(p); if (k < 1) return;
+  [l[k - 1], l[k]] = [l[k], l[k - 1]];
+  l.forEach((x, n) => x.ordre = n); enregistre();
+}

@@ -1,0 +1,84 @@
+/* Couleurs reprises des panneaux routiers : vert (voyages), bleu services (EV), jaune (hébergements), brun touristique (activités). */
+:root{color-scheme:light dark;--fond:light-dark(#f2f4f3,#101513);--encre:light-dark(#14211c,#eef4f1);--doux:light-dark(#53625b,#a5b4ad);--feuille:light-dark(#fff,#1b2320);--trait:light-dark(#d5dcd8,#35413c);
+--vert:#00694a;--bleu:#0b57a4;--jaune:#f7c600;--brun:#7c4521;--c:var(--vert);--ct:#fff;--titre:"DIN Alternate","Avenir Next Condensed","Bahnschrift",system-ui,sans-serif;--pied:calc(58px + env(safe-area-inset-bottom))}
+.ev{--c:var(--bleu);--ct:#fff}.heb{--c:var(--jaune);--ct:#1a1a1a}.act{--c:var(--brun);--ct:#fff}.etape{--c:light-dark(#53625b,#5d6d66);--ct:#fff}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--fond)}
+body{margin:0;min-height:100vh;color:var(--encre);background:var(--fond);font:17px/1.4 system-ui,-apple-system,sans-serif;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(var(--pied) + 24px)}
+a{color:inherit}p{margin:0 0 12px}small{font-size:15px;color:var(--doux);display:block}
+h1,h2,h3,.panneau strong{font-family:var(--titre);line-height:1.1;font-weight:700}
+h1{font-size:32px;margin:0;flex:1}h2{font-size:23px;margin:26px 0 10px}h3{font-size:18px;margin:16px 0 4px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.tete{display:flex;align-items:center;gap:10px;min-height:48px;margin-bottom:12px}
+.rond+h1{font-size:25px}
+.rond{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:var(--feuille);flex:none}
+.sous{color:var(--doux);font-size:15px}.texte{white-space:pre-line;margin:0}.vide{color:var(--doux);padding:20px 0}
+.pile{display:grid;gap:10px}
+.bouton{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:8px 14px;border:2px solid var(--trait);border-radius:10px;background:var(--feuille);font-weight:650;text-decoration:none;text-align:center;margin-bottom:10px}
+.bouton.plein{background:var(--c);color:var(--ct);border-color:var(--c)}.bouton:disabled{opacity:.5}
+.danger{color:light-dark(#b01c1c,#ff9a92);margin-top:18px}
+.bouton input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.mini{flex:none;display:grid;place-items:center;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:light-dark(#e6ebe8,#2b3631);font:600 15px system-ui;text-decoration:none}.mini.carre{padding:0 10px}
+.actions{display:flex;gap:10px}.actions .plein{flex:2}.actions>*{flex:1}
+.avis{display:block;background:light-dark(#fff3c2,#453a0d);border-radius:10px;padding:12px 14px;margin:0 0 10px;text-decoration:none;font-size:16px}
+
+/* Panneaux de voyage : pointillés (idée), plein (réservé), clair (réalisé) */
+.panneau{display:grid;gap:4px;padding:16px;border-radius:12px;text-decoration:none;border:2px dashed light-dark(var(--vert),#4fb38f);background:var(--feuille)}
+.panneau strong{font-size:27px}.panneau .bas{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-top:10px;font-size:15px}.panneau em{font-style:normal;text-align:right}
+.panneau.reserve{background:var(--vert);color:#fff;border:0;padding:18px;box-shadow:inset 0 0 0 4px var(--vert),inset 0 0 0 6px #fff}
+.panneau.realise{border:0;padding:18px;background:light-dark(#d3e6dd,#1d3a2f)}
+.avance{display:grid;grid-template-columns:repeat(3,22px);gap:4px;flex:none}.avance i{height:5px;border-radius:2px;background:currentColor;opacity:.28}.avance b{grid-column:1/-1}
+.avance i:first-child,.avance:not([data-s=idee]) i:nth-child(2),.avance[data-s=realise] i{opacity:1}
+.statuts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0 14px}
+.statuts button{border:0;background:none;padding:8px 0;min-height:48px;color:var(--doux);font-size:16px}.statuts i{display:block;height:8px;border-radius:3px;background:var(--trait);margin-bottom:8px}
+.statuts .fait i{background:light-dark(var(--vert),#4fb38f)}.statuts [aria-pressed=true]{color:var(--encre);font-weight:700}
+
+.bloc{background:var(--feuille);border-radius:12px;padding:16px;margin:0 0 12px}.bloc>h2:first-child{margin-top:0}
+.bloc.ev,.bloc.heb,.bloc.act{border-top:6px solid var(--c)}
+.bloc h3 .mini{display:inline-grid;margin-left:8px}
+.pastille{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:var(--ct);flex:none}.pastille svg{width:22px;height:22px}
+.corps{flex:1}.corps b{font-weight:650}
+.ligne{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--trait)}.ligne>a:first-child{flex:1;display:flex;gap:12px;align-items:center;text-decoration:none;min-height:44px}
+.fiche{display:flex;gap:12px;background:var(--feuille);border-radius:12px;padding:14px;text-decoration:none}
+.ajouts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ajouts>*{display:grid;place-items:center;min-height:44px;padding:4px 12px;border:1.500px solid var(--trait);border-radius:8px;background:none;text-decoration:none;font-weight:600;font-size:16px}
+.jour{border-top:1px solid var(--trait);padding:10px 0}.jour:first-of-type{border:0;padding-top:0}.jour h3{margin:0 0 6px}.jour h3::first-letter{text-transform:uppercase}.jour p{margin:4px 0}.jour .ligne{border:0;padding:4px 0}
+.nuit{color:var(--doux)}.libre{color:light-dark(#8a5a00,#f0c04a)}
+.compte{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}.compte dt{color:var(--doux)}.compte dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.compte dt b{color:var(--encre)}
+.etoiles{color:light-dark(#a66a00,#f7c600);letter-spacing:1px}.etoiles i{font-style:normal;opacity:.25}
+
+/* Formulaires */
+.champ{display:block;margin:0 0 16px;border:0;padding:0}.champ>span,legend{display:block;font-weight:600;font-size:16px;margin-bottom:6px;padding:0}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.500px solid var(--trait);border-radius:10px;background:var(--feuille);font-size:17px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left;display:block}input::-webkit-date-and-time-value{text-align:left}
+input[type=search]{-webkit-appearance:none;appearance:none;margin-bottom:10px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.puces label{position:relative}.puces input{position:absolute;opacity:0;inset:0;min-height:0;height:100%}
+.puces span,.puces button{display:grid;place-items:center;min-height:44px;padding:4px 14px;border:1.500px solid var(--trait);border-radius:8px;background:var(--feuille);white-space:nowrap}
+.puces input:checked+span,.puces [aria-pressed=true]{background:var(--encre);color:var(--fond);border-color:var(--encre)}.puces input:focus-visible+span{outline:3px solid var(--bleu);outline-offset:2px}
+.defile{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.defile button{flex:none}
+.tri{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--doux);white-space:nowrap}.tri select{width:auto;flex:0 1 auto;color:var(--encre)}
+.lieu{background:var(--feuille);border-radius:12px;padding:14px}.lieu legend{float:left;width:100%}.lieu .champ{clear:both}
+.lieu input{background:var(--fond)}
+.resultat{display:block;width:100%;text-align:left;min-height:48px;margin-top:8px;padding:8px 12px;border:1.500px solid var(--trait);border-radius:8px;background:none;color:var(--encre)}
+.commodites{background:var(--feuille);border-radius:12px;padding:4px 14px}.commodites>div{display:flex;align-items:center;gap:10px;padding:4px 0}.commodites>div+div{border-top:1px solid var(--trait)}
+.commodites label{flex:1;display:flex;align-items:center;gap:12px;min-height:46px}.commodites [type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--bleu);flex:none}.commodites .min{width:76px;text-align:center;min-height:44px}
+.erreur{color:light-dark(#b01c1c,#ff9a92);font-weight:600}.erreur:empty{display:none}
+
+/* Onglets */
+#onglets{position:fixed;inset:auto 0 0;z-index:1000;display:grid;grid-template-columns:repeat(5,1fr);height:var(--pied);padding:0 4px env(safe-area-inset-bottom);background:var(--feuille);border-top:1px solid var(--trait)}
+#onglets a{display:grid;justify-items:center;align-content:center;gap:2px;text-decoration:none;color:var(--doux);font-size:11px;font-weight:600;white-space:nowrap}
+#onglets svg{width:44px;height:28px;padding:3px 0;border-radius:7px}
+#onglets [aria-current]{color:var(--encre)}#onglets [aria-current] svg{background:var(--c);color:var(--ct)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(var(--pied) + 12px);z-index:1100;margin:auto;max-width:520px;width:fit-content;padding:12px 16px;border-radius:10px;background:var(--encre);color:var(--fond);opacity:0;pointer-events:none;transition:opacity .2s}#toast.vu{opacity:1}
+
+/* Carte */
+#carte{height:max(320px,calc(100dvh - 330px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:12px;margin-bottom:10px;z-index:0}
+.repere{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--c);color:var(--ct);border:2px solid #fff;box-shadow:0 1px 5px #0006}.repere svg{width:21px;height:21px}
+.leaflet-container{font:16px system-ui}.leaflet-popup-content a{display:inline-block;padding:10px 0}.leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;line-height:36px}
+.placer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--fond);color:var(--encre)}.placer[open]{display:flex;flex-direction:column}#carte-placer{flex:1}
+.pied{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:12px 16px calc(6px + env(safe-area-inset-bottom))}.pied p{grid-column:1/-1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

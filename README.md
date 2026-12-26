@@ -1,2 +1,29 @@
 # TravelBook
-Carnet de voyage
+
+Carnet de voyage pour iPhone : voyages, stations de recharge, hébergements, activités et carte.
+Aucun compte ni serveur : les données restent sur le téléphone, jamais dans ce dépôt. L'application fonctionne hors ligne une fois ouverte, sauf le fond de carte et la recherche d'adresse (OpenStreetMap).
+
+## Mise en ligne
+
+Settings → Pages → *Deploy from a branch* → `main`, dossier `/ (root)`.
+Sur iPhone : ouvrir l'adresse dans Safari, puis Partager → Sur l'écran d'accueil.
+Commencer la saisie depuis l'icône : Safari et l'application installée ont chacun leurs données.
+
+## Organisation
+
+- **Fiches** (`lieux`) : une station, un hébergement ou une activité, enregistré une seule fois.
+- **Voyages** (`voyages`) : statut Idée, Réservé ou Réalisé.
+- **Passages** (`passages`) : le lien entre une fiche, une date et éventuellement un voyage.
+
+| Fichier | Rôle |
+|---|---|
+| `js/donnees.js` | Stockage, listes de types, sauvegarde |
+| `js/calculs.js` | Dates, programme, budget, distances |
+| `js/vues/` | Un fichier par écran |
+| `sw.js` | Hors connexion. À chaque nouveau fichier : compléter `FICHIERS` et changer `CACHE` |
+
+## Tests
+
+`node --test`
+
+Carte : [Leaflet](https://leafletjs.com) (licence dans `lib/leaflet`), données © contributeurs OpenStreetMap.
