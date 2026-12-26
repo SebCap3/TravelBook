@@ -43,3 +43,7 @@ test('import : données abîmées écartées', () => {
   assert.equal(b.passages.length, 1); assert.equal(b.passages[0].voyage, null);
   assert.equal(normalise(null).voyages.length, 0);
 });
+test('anciennes données : un voyage sans forme reste un voyage', () => {
+  const b = normalise({ voyages: [{ id: 'a', nom: 'A', statut: 'reserve' }, { id: 'b', nom: 'B', statut: 'reserve', forme: 'trajet' }] });
+  assert.deepEqual(b.voyages.map(v => [v.forme, v.statut]), [['voyage', 'reserve'], ['trajet', 'idee']]);
+});

@@ -55,9 +55,9 @@ export const vueLieux = g => entete(GENRES[g].nom) + `<div class="actions">${g =
   ${base.lieux.some(l => l.genre === g) ? outils(g) : ''}<div id="resultats" class="pile">${resultats(g)}</div>`;
 
 export function vueChoisir(g, q) {
-  const v = trouve('voyages', q.get('v')); if (!v) return null;
-  const suite = `v=${v.id}&s=${q.get('s') || 'aller'}`;
-  return entete(`Ajouter ${GENRES[g].un}`, `#/v/${v.id}`) + `<a class="bouton plein ${g}" href="#/l/nouveau?g=${g}&${suite}">${GENRES[g].nouveau}</a>
+  const v = trouve('voyages', q.get('v'));
+  const suite = v ? `v=${v.id}&s=${q.get('s') || 'aller'}` : 'seul=1';
+  return entete(`Ajouter ${GENRES[g].un}`, v ? `#/v/${v.id}` : '#/voyages') + `<a class="bouton plein ${g}" href="#/l/nouveau?g=${g}&${suite}">${GENRES[g].nouveau}</a>
   ${base.lieux.some(l => l.genre === g) ? `<h2>Déjà dans le carnet</h2>${outils(g)}<div id="resultats" class="pile" data-suite="${esc(suite)}">${resultats(g, l => `#/p/nouveau?g=${g}&l=${l.id}&${suite}`)}</div>` : ''}`;
 }
 
@@ -82,7 +82,7 @@ export function formLieu(i, q) {
   const l = trouve('lieux', i) || { genre: GENRES[q.get('g')] ? q.get('g') : 'ev', commodites: [], refaire: '', note: 0, lat: null, lon: null };
   if (!l.id && q.get('ici') && ici) Object.assign(l, ici);
   const g = l.genre, v = q.get('v'), noms = [...new Set([...choixListe('com'), ...l.commodites.map(c => c.nom)])];
-  return entete(l.id ? 'Modifier la fiche' : GENRES[g].nouveau, l.id ? `#/l/${l.id}` : v ? `#/v/${v}` : `#/${g}`) + `<form data-form="lieu" data-id="${l.id || ''}" data-g="${g}" data-v="${esc(v || '')}" data-s="${esc(q.get('s') || '')}">
+  return entete(l.id ? 'Modifier la fiche' : GENRES[g].nouveau, l.id ? `#/l/${l.id}` : v ? `#/v/${v}` : q.get('seul') ? `#/choisir/${g}` : `#/${g}`) + `<form data-form="lieu" data-id="${l.id || ''}" data-g="${g}" data-v="${esc(v || '')}" data-s="${esc(q.get('s') || '')}" data-seul="${q.get('seul') ? 1 : ''}">
   ${champ('Nom', 'nom', l.nom, `required maxlength="200" ${g === 'ev' ? 'placeholder="Superchargeur de…"' : ''}`)}
   ${g === 'ev' ? '' : liste('Type', 'type', g, l.type)}
   <fieldset class="champ lieu"><legend>Emplacement</legend>${champ('Ville', 'ville', l.ville, 'maxlength="200"')}${champ('Adresse', 'adresse', l.adresse, 'maxlength="400"')}
@@ -99,7 +99,7 @@ export function formLieu(i, q) {
   ${l.id ? `<button class="bouton danger" data-act="supprime-lieu" data-id="${l.id}">Supprimer la fiche</button>` : ''}`;
 }
 
-export function enregistreLieu(f, { id, g, v, s }) {
+export function enregistreLieu(f, { id, g, v, s, seul }) {
   const t = k => (f.get(k) || '').trim(), av = trouve('lieux', id);
   const n = (k, lib) => { if (t(k) && nombre(t(k)) === null) throw new Error(`${lib} : nombre attendu.`); return nombre(t(k)); };
   if (t('lien') && !lienWeb(t('lien'))) throw new Error("Le site web n'est pas une adresse valide.");
@@ -110,7 +110,7 @@ export function enregistreLieu(f, { id, g, v, s }) {
   if (t('typeAutre')) l.type = ajouteChoix(g, t('typeAutre'));
   if (t('comAutre')) { const c = ajouteChoix('com', t('comAutre')); if (!commodites.some(x => x.nom === c)) commodites.push({ nom: c, min: null }); }
   pose('lieux', l);
-  return v ? `#/p/nouveau?g=${g}&l=${l.id}&v=${v}&s=${s}` : `#/l/${l.id}`;
+  return v ? `#/p/nouveau?g=${g}&l=${l.id}&v=${v}&s=${s}` : seul ? `#/p/nouveau?g=${g}&l=${l.id}` : `#/l/${l.id}`;
 }
 
 export function retireLieu(i) {

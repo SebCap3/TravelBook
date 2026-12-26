@@ -18,7 +18,7 @@ function route() {
 function affiche() {
   const { p: [a, i, m], q } = route();
   let h, form = false;
-  if (a === 'v') { form = i === 'nouveau' || m === 'modifier'; h = form ? V.formVoyage(i) : V.vueVoyage(i); }
+  if (a === 'v') { form = i === 'nouveau' || m === 'modifier'; h = form ? V.formVoyage(i, q) : V.vueVoyage(i); }
   else if (a === 'l') { form = i === 'nouveau' || m === 'modifier'; h = form ? F.formLieu(i, q) : F.vueLieu(i); }
   else if (a === 'p') { form = true; h = P.formPassage(i, q); }
   else if (a === 'choisir' && F.filtres[i]) h = F.vueChoisir(i, q);
@@ -50,6 +50,7 @@ function notePosition(p, texte) {
 const actions = {
   statut: d => { V.changeStatut(d.id, d.s); affiche(); },
   monte: d => { V.monte(d.id); affiche(); },
+  'en-voyage': d => { V.enVoyage(d.id); affiche(); },
   'supprime-voyage': d => { if (V.retireVoyage(d.id)) remplace('#/voyages'); },
   'supprime-lieu': d => { const g = app.querySelector('form').dataset.g; if (F.retireLieu(d.id)) remplace('#/' + g); },
   'supprime-passage': d => { const h = P.retirePassage(d.id); if (h) remplace(h); },
@@ -85,7 +86,7 @@ app.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, d = new FormData(f), x = f.dataset;
   try {
-    remplace(x.form === 'voyage' ? V.enregistreVoyage(d, x.id) : x.form === 'lieu' ? F.enregistreLieu(d, x) : P.enregistrePassage(d, x));
+    remplace(x.form === 'voyage' ? V.enregistreVoyage(d, x.id, x.f) : x.form === 'lieu' ? F.enregistreLieu(d, x) : P.enregistrePassage(d, x));
   } catch (err) { f.querySelector('.erreur').textContent = err.message; }
 });
 app.addEventListener('input', e => {

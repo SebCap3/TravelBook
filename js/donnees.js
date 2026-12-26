@@ -29,7 +29,7 @@ const coord = (v, m) => typeof v === 'number' && Math.abs(v) <= m ? v : null;
 export function normalise(b) {
   const r = vide(), liste = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && id(x.id)) : [];
   if (!b || typeof b !== 'object') return r;
-  r.voyages = liste(b.voyages).map(v => ({ id: v.id, nom: txt(v.nom, 200) || 'Voyage', destination: txt(v.destination, 200), debut: date(v.debut), fin: date(v.fin),
+  r.voyages = liste(b.voyages).map(v => ({ id: v.id, nom: txt(v.nom, 200) || 'Voyage', forme: parmi(v.forme, ['voyage', 'trajet'], 'voyage'), destination: txt(v.destination, 200), debut: date(v.debut), fin: date(v.fin),
     statut: parmi(v.statut, Object.keys(STATUTS), 'idee'), budget: num(v.budget), abrpAller: lienWeb(v.abrpAller), abrpRetour: lienWeb(v.abrpRetour), notes: txt(v.notes) }));
   r.lieux = liste(b.lieux).filter(l => GENRES[l.genre]).map(l => {
     const lat = coord(l.lat, 90), lon = coord(l.lon, 180), ok = lat !== null && lon !== null;
@@ -38,6 +38,8 @@ export function normalise(b) {
       sortie: txt(l.sortie, 100), bornes: num(l.bornes), puissance: num(l.puissance), tarif: txt(l.tarif, 100), duree: txt(l.duree, 100), cree: num(l.cree) || 0,
       commodites: Array.isArray(l.commodites) ? l.commodites.filter(c => c && txt(c.nom)).map(c => ({ nom: txt(c.nom, 60), min: num(c.min) })) : [] };
   });
+  // Un trajet isolé n'a que deux statuts : prévu ou fait.
+  r.voyages.forEach(v => { if (v.forme === 'trajet' && v.statut === 'reserve') v.statut = 'idee'; });
   const vs = new Set(r.voyages.map(v => v.id)), ls = new Map(r.lieux.map(l => [l.id, l]));
   r.passages = liste(b.passages).filter(p => p.genre === 'etape' ? vs.has(p.voyage) : ls.get(p.lieu)?.genre === p.genre).map(p => ({
     id: p.id, genre: p.genre, voyage: vs.has(p.voyage) ? p.voyage : null, lieu: p.genre === 'etape' ? null : p.lieu, nom: txt(p.nom, 200),
@@ -71,6 +73,7 @@ export function pose(table, objet) {
   return enregistre();
 }
 export const passagesDuVoyage = i => base.passages.filter(p => p.voyage === i);
+export const passagesIsoles = () => base.passages.filter(p => !p.voyage && p.statut !== 'realise').sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || (a.heure || '99').localeCompare(b.heure || '99'));
 export const passagesDuLieu = i => base.passages.filter(p => p.lieu === i).sort((a, b) => (b.date || '9').localeCompare(a.date || '9'));
 
 // Les passages réalisés restent dans l'historique des fiches ; le reste du voyage disparaît.

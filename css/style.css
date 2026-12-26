@@ -25,6 +25,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .actions{display:flex;gap:10px}.actions .plein{flex:2}.actions>*{flex:1}
 .avis{display:block;background:light-dark(#fff3c2,#453a0d);border-radius:10px;padding:12px 14px;margin:0 0 10px;text-decoration:none;font-size:16px}
 
+.seul{margin:4px 0 8px}.trois{display:grid;grid-template-columns:auto auto auto;gap:8px}.trois .bouton{padding:8px 10px;font-size:16px;margin:0}
+.isoles{padding:6px 16px;margin:0}.isoles .ligne:first-child{border:0}
+
 /* Panneaux de voyage : pointillés (idée), plein (réservé), clair (réalisé) */
 .panneau{display:grid;gap:4px;padding:16px;border-radius:12px;text-decoration:none;border:2px dashed light-dark(var(--vert),#4fb38f);background:var(--feuille)}
 .panneau strong{font-size:27px}.panneau .bas{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-top:10px;font-size:15px}.panneau em{font-style:normal;text-align:right}
