@@ -1,7 +1,7 @@
 # TravelBook
 
 Carnet de voyage pour iPhone : voyages, stations de recharge, hébergements, activités et carte.
-Aucun compte ni serveur : les données restent sur le téléphone, jamais dans ce dépôt. L'application fonctionne hors ligne une fois ouverte, sauf le fond de carte et la recherche d'adresse (OpenStreetMap).
+Aucun compte ni serveur : les données restent sur le téléphone, jamais dans ce dépôt. L'application fonctionne hors ligne une fois ouverte, sauf le fond de carte et la recherche d'adresse (OpenStreetMap), et les suggestions d'adresses (Photon).
 
 ## Mise en ligne
 
@@ -19,6 +19,7 @@ Commencer la saisie depuis l'icône : Safari et l'application installée ont cha
 |---|---|
 | `js/donnees.js` | Stockage, listes de types, sauvegarde |
 | `js/calculs.js` | Dates, programme, budget, distances |
+| `js/adresses.js` | Suggestions de villes et d'adresses |
 | `js/vues/` | Un fichier par écran |
 | `sw.js` | Hors connexion. À chaque nouveau fichier : compléter `FICHIERS` et changer `CACHE` |
 

@@ -1,4 +1,4 @@
-import { choixListe } from './donnees.js';
+import { base, choixListe, DEVISES } from './donnees.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const TRACES = {
@@ -40,6 +40,15 @@ export const puces = (lib, nom, choix, val, type = 'radio') => `<fieldset class=
 export const liste = (lib, nom, k, val) => {
   const c = choixListe(k); if (val && !c.includes(val)) c.push(val);
   return puces(lib, nom, c.map(x => [x, x]), val) + champ('Autre (sera ajouté à la liste)', nom + 'Autre', '', 'maxlength="60"');
+};
+
+const nomDevise = d => { try { return new Intl.DisplayNames('fr', { type: 'currency' }).of(d); } catch { return d; } };
+// Devise et taux. Les devises déjà utilisées viennent en premier, avec leur dernier taux.
+export const devise = p => {
+  const d = p.devise || 'EUR', deja = DEVISES.filter(x => x !== 'EUR' && base.taux[x]), autres = DEVISES.filter(x => x !== 'EUR' && !base.taux[x]).sort((a, b) => nomDevise(a).localeCompare(nomDevise(b), 'fr'));
+  const o = x => `<option value="${x}" ${x === d ? 'selected' : ''}>${x} · ${esc(nomDevise(x))}</option>`;
+  return `<div class="duo devise" data-d="${d}"><label class="champ"><span>Devise</span><select name="devise">${['EUR', ...deja].map(o).join('')}<option disabled>──────</option>${autres.map(o).join('')}</select></label>${
+    champ(`1 € en <span class="code">${d}</span>`, 'taux', p.taux ? String(p.taux).replace('.', ',') : '', 'inputmode="decimal"')}</div><p class="sous equivalent"></p>`;
 };
 
 export function toast(t) {

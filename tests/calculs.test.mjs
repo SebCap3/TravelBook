@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../js/calculs.js';
 import { normalise } from '../js/donnees.js';
+import { lisPhoton } from '../js/adresses.js';
 
 const p = x => ({ genre: 'act', date: '', fin: '', heure: '', ordre: 0, prix: null, statut: 'idee', annulation: '', ...x });
 
@@ -60,4 +61,22 @@ test('un trajet de nuit compte comme hébergement', () => {
 test('anciennes données : un passage réalisé est repris comme payé', () => {
   const b = normalise({ lieux: [{ id: 'l', genre: 'act', nom: 'Zoo' }], passages: [{ id: 'a', genre: 'act', lieu: 'l', statut: 'realise', prix: 20 }, { id: 'b', genre: 'act', lieu: 'l', statut: 'reserve', prix: 20 }, { id: 't', genre: 'tra', type: 'Train' }] });
   assert.deepEqual(b.passages.map(x => x.paiement), ['oui', 'non', 'non']);
+});
+test('devises : conversion, acompte et taux manquant', () => {
+  const d = C.depenses([p({ genre: 'heb', prix: 190, devise: 'CHF', taux: 0.95, paiement: 'acompte', acompte: 95 }), p({ prix: 50, devise: 'EUR', paiement: 'oui' })]);
+  assert.deepEqual([d.total, d.paye, d.reste], [250, 150, 100]);
+  const f = x => normalise({ lieux: [{ id: 'l', genre: 'act', nom: 'Z' }], passages: [{ id: 'a', genre: 'act', lieu: 'l', prix: 5, ...x }] }).passages[0];
+  assert.equal(f({}).devise, 'EUR'); assert.equal(f({ devise: 'USD', taux: 0 }).devise, 'EUR'); assert.equal(f({ devise: 'USD', taux: 1.1 }).taux, 1.1);
+});
+test('montants affichés', () => {
+  const n = s => s.replace(/[\u00a0\u202f]/g, ' ');
+  assert.equal(n(C.euros(14.2)), '14,20 €'); assert.equal(n(C.euros(1200)), '1 200 €'); assert.equal(n(C.euros(3.25)), '3,25 €'); assert.match(n(C.argent(12000, 'JPY')), /^12 000 /);
+});
+test('suggestions : adresse, ville et réponse abîmée', () => {
+  const l = lisPhoton({ features: [
+    { properties: { housenumber: '12', street: 'Rue du Lac', postcode: '74000', city: 'Annecy', country: 'France', osm_value: 'house' }, geometry: { coordinates: [6.13, 45.9] } },
+    { properties: { name: 'Annecy', state: 'Auvergne-Rhône-Alpes', country: 'France', osm_value: 'city' }, geometry: { coordinates: [6.12, 45.89] } },
+    { properties: { name: 'X' } }] });
+  assert.equal(l.length, 2); assert.equal(l[0].adresse, '12 Rue du Lac, 74000 Annecy'); assert.equal(l[0].ville, 'Annecy'); assert.equal(l[1].ville, 'Annecy');
+  assert.deepEqual(lisPhoton(null), []);
 });

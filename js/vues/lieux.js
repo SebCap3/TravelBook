@@ -1,7 +1,7 @@
 import { base, trouve, pose, passagesDuLieu, supprimeLieu, nouvelId, choixListe, ajouteChoix, GENRES } from '../donnees.js';
-import { distance, sansAccent, nombre, decimal, lienWeb, dateCourte, periode, euros } from '../calculs.js';
+import { distance, sansAccent, nombre, decimal, lienWeb, dateCourte, periode } from '../calculs.js';
 import { esc, icone, entete, etoiles, champ, chiffre, zone, puces, liste, toast, versPlans, position } from '../ui.js';
-import { statutPassage } from './voyages.js';
+import { statutPassage, prixPaye } from './voyages.js';
 
 // Recherche, filtre et tri gardés tant que l'application est ouverte.
 export const filtres = { ev: { q: '', f: new Set(), tri: 'recent' }, heb: { q: '', f: new Set(), tri: 'recent' }, act: { q: '', f: new Set(), tri: 'recent' } };
@@ -74,7 +74,7 @@ export function vueLieu(i) {
   <section class="bloc"><h2>${l.genre === 'ev' ? 'Arrêts' : l.genre === 'heb' ? 'Séjours' : 'Sorties'}</h2>
   ${faits.length ? `<p class="sous">${faits.length} réalisé${faits.length > 1 ? 's' : ''}${kwh ? ` · ${decimal(kwh)} kWh` : ''}</p>` : ''}
   ${ps.map(p => { const v = trouve('voyages', p.voyage); return `<div class="ligne"><a href="#/p/${p.id}"><span class="corps"><b>${esc((p.genre === 'heb' ? periode(p.date, p.fin) : p.date && dateCourte(p.date)) || 'Sans date')}</b>
-    <small>${[statutPassage(p), v?.nom, p.kwh != null && `${decimal(p.kwh)} kWh`, p.minutes != null && `${decimal(p.minutes)} min`, p.prix != null && euros(p.prix)].filter(Boolean).map(esc).join(' · ')}</small></span></a>${v ? `<a class="mini" href="#/v/${v.id}">Voyage</a>` : ''}</div>`; }).join('')}
+    <small>${[statutPassage(p), v?.nom, p.kwh != null && `${decimal(p.kwh)} kWh`, p.minutes != null && `${decimal(p.minutes)} min`, prixPaye(p)].filter(Boolean).map(esc).join(' · ')}</small></span></a>${v ? `<a class="mini" href="#/v/${v.id}">Voyage</a>` : ''}</div>`; }).join('')}
   <div class="ajouts"><a href="#/p/nouveau?g=${l.genre}&l=${i}">+ ${l.genre === 'ev' ? 'Arrêt' : l.genre === 'heb' ? 'Séjour' : 'Sortie'}</a></div></section>`;
 }
 
@@ -85,7 +85,7 @@ export function formLieu(i, q) {
   return entete(l.id ? 'Modifier la fiche' : GENRES[g].nouveau, l.id ? `#/l/${l.id}` : v ? `#/v/${v}` : q.get('seul') ? `#/choisir/${g}` : `#/${g}`) + `<form data-form="lieu" data-id="${l.id || ''}" data-g="${g}" data-v="${esc(v || '')}" data-s="${esc(q.get('s') || '')}" data-seul="${q.get('seul') ? 1 : ''}">
   ${champ('Nom', 'nom', l.nom, `required maxlength="200" ${g === 'ev' ? 'placeholder="Superchargeur de…"' : ''}`)}
   ${g === 'ev' ? '' : liste('Type', 'type', g, l.type)}
-  <fieldset class="champ lieu"><legend>Emplacement</legend>${champ('Ville', 'ville', l.ville, 'maxlength="200"')}${champ('Adresse', 'adresse', l.adresse, 'maxlength="400"')}
+  <fieldset class="champ lieu"><legend>Emplacement</legend>${champ('Ville', 'ville', l.ville, 'maxlength="200" data-suggere="ville"')}${champ('Adresse', 'adresse', l.adresse, 'maxlength="400" data-suggere="adresse"')}
   <input type="hidden" name="lat" value="${l.lat ?? ''}"><input type="hidden" name="lon" value="${l.lon ?? ''}"><p id="etat-position" class="sous">${l.lat != null ? 'Position enregistrée' : 'Sans position, la fiche n\'apparaît pas sur la carte.'}</p>
   <div class="ajouts"><button type="button" data-act="pos-gps">Ma position</button><button type="button" data-act="pos-adresse">Chercher l'adresse</button><button type="button" data-act="pos-carte">Placer sur la carte</button></div></fieldset>
   ${g === 'ev' ? `${champ('Sortie d\'autoroute', 'sortie', l.sortie, 'maxlength="100" placeholder="A7, sortie 14"')}<div class="duo">${chiffre('Nombre de bornes', 'bornes', l.bornes)}${chiffre('Puissance (kW)', 'puissance', l.puissance)}</div>

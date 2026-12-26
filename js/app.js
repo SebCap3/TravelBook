@@ -1,5 +1,7 @@
-import { charge, illisible, retireChoix } from './donnees.js';
+import { base, charge, enregistre, illisible, retireChoix } from './donnees.js';
 import { icone, toast, position } from './ui.js';
+import { suggere, ferme } from './adresses.js';
+import { nombre, enEuros, euros } from './calculs.js';
 import * as V from './vues/voyages.js';
 import * as F from './vues/lieux.js';
 import * as P from './vues/passages.js';
@@ -27,10 +29,11 @@ function affiche() {
   else if (a === 'reglages') h = R.vueReglages();
   else if (a === 'voyages') h = V.vueVoyages();
   if (!h) { location.replace('#/voyages'); return; }
-  C.detruis();
+  C.detruis(); ferme();
   if (courant) defilements[courant] = window.scrollY;
   const meme = courant === location.hash; courant = location.hash;
   app.innerHTML = h;
+  equivalent();
   // En saisie, les onglets disparaissent pour ne pas perdre le formulaire d'un geste.
   onglets.hidden = form;
   onglets.innerHTML = ONGLETS.map(([k, t]) => `<a href="#/${k}" class="${k}" ${k === a ? 'aria-current="page"' : ''}>${icone(k)}<span>${t}</span></a>`).join('');
@@ -45,6 +48,18 @@ function notePosition(p, texte) {
   const f = app.querySelector('form'); if (!f) return;
   f.lat.value = p.lat; f.lon.value = p.lon;
   document.getElementById('etat-position').textContent = texte;
+}
+
+function choisitSuggestion(c, s) {
+  const f = c.form, genre = c.dataset.suggere;
+  c.value = genre === 'adresse' ? s.adresse || s.lieu : genre === 'ville' ? s.ville || s.lieu : s.lieu;
+  if (genre === 'adresse') { if (s.ville) f.ville.value = s.ville; notePosition(s, 'Position : ' + [s.lieu, s.detail].filter(Boolean).join(', ')); }
+}
+// Affiche la valeur en euros sous un montant saisi dans une autre devise.
+function equivalent() {
+  const f = app.querySelector('form[data-form=passage]'), e = f?.querySelector('.equivalent'); if (!e) return;
+  const taux = nombre(f.taux.value), prix = nombre(f.prix.value), d = f.devise.value;
+  e.textContent = d !== 'EUR' && taux && prix ? `Soit ${euros(Math.round(enEuros(prix, { devise: d, taux }) * 100) / 100)}` : '';
 }
 
 const actions = {
@@ -89,7 +104,10 @@ app.addEventListener('submit', e => {
     remplace(x.form === 'voyage' ? V.enregistreVoyage(d, x.id, x.f) : x.form === 'lieu' ? F.enregistreLieu(d, x) : P.enregistrePassage(d, x));
   } catch (err) { f.querySelector('.erreur').textContent = err.message; }
 });
+app.addEventListener('focusout', e => { if (e.target.dataset.suggere) setTimeout(() => { if (document.activeElement !== e.target) ferme(); }, 250); });
 app.addEventListener('input', e => {
+  if (e.target.dataset.suggere) suggere(e.target, choisitSuggestion);
+  if (['prix', 'taux'].includes(e.target.name)) equivalent();
   if (e.target.id === 'recherche') { F.filtres[e.target.dataset.g].q = e.target.value; rafraichis(e.target.dataset.g); }
   // Saisir une distance coche la commodité.
   if (e.target.classList.contains('min') && e.target.value) e.target.parentElement.querySelector('[type=checkbox]').checked = true;
@@ -100,6 +118,11 @@ app.addEventListener('change', async e => {
     if (e.target.value === 'pres') { try { F.poseIci(await position()); } catch (err) { toast(err.message); e.target.value = F.filtres[g].tri; return; } }
     F.filtres[g].tri = e.target.value; rafraichis(g);
   }
+  if (e.target.name === 'devise') {
+    const f = e.target.form, d = e.target.value, b = f.querySelector('.devise');
+    b.dataset.d = d; b.querySelector('.code').textContent = d; f.taux.value = String(base.taux[d] || '').replace('.', ','); equivalent();
+  }
+  if (e.target.id === 'suggestions') { base.suggestions = e.target.checked; enregistre(); }
   if (e.target.id === 'voyage-carte') { C.choisisVoyage(e.target.value); location.hash === '#/carte' ? affiche() : va('#/carte'); }
   if (e.target.id === 'import' && e.target.files[0]) { await R.importe(e.target.files[0]); affiche(); }
 });

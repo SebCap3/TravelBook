@@ -1,9 +1,9 @@
 // Garde l'application utilisable sans réseau. Avec du réseau, la dernière version est toujours prise.
 // Le préfixe évite de toucher aux caches des autres applications du même compte GitHub Pages.
-const CACHE = 'travelbook-v3';
+const CACHE = 'travelbook-v4';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'lib/leaflet/leaflet.js', 'lib/leaflet/leaflet.css',
-  'js/app.js', 'js/donnees.js', 'js/calculs.js', 'js/ui.js',
+  'js/app.js', 'js/donnees.js', 'js/calculs.js', 'js/ui.js', 'js/adresses.js',
   'js/vues/voyages.js', 'js/vues/lieux.js', 'js/vues/passages.js', 'js/vues/carte.js', 'js/vues/reglages.js',
   'icones/icone-180.png', 'icones/icone-512.png'];
 

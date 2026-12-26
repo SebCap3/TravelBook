@@ -1,5 +1,5 @@
 import { base, trouve, pose, passagesDuVoyage, passagesIsoles, supprimeVoyage, enregistre, nouvelId, rappelSauvegarde, STATUTS } from '../donnees.js';
-import { aujourdhui, ecart, periode, dateCourte, dateJour, programme, depenses, montantPaye, annulations, euros, nombre, lienWeb } from '../calculs.js';
+import { aujourdhui, ecart, periode, dateCourte, dateJour, programme, depenses, montantPaye, argent, enEuros, annulations, euros, nombre, lienWeb } from '../calculs.js';
 import { esc, icone, iconePassage, entete, champ, chiffre, zone, puces, toast, versPlans } from '../ui.js';
 
 const ETAPES = Object.keys(STATUTS);
@@ -41,7 +41,7 @@ export function formVoyage(i, q) {
   const v = trouve('voyages', i) || { statut: 'idee', forme: q.get('f') === 'trajet' ? 'trajet' : 'voyage' }, t = trajetSeul(v);
   return entete(t ? (v.id ? 'Modifier le trajet' : 'Nouveau trajet') : v.id ? 'Modifier le voyage' : 'Nouveau voyage', v.id ? `#/v/${v.id}` : '#/voyages') + `<form data-form="voyage" data-id="${v.id || ''}" data-f="${v.forme}">
     ${champ('Nom', 'nom', v.nom, 'required maxlength="200" ' + (t ? 'placeholder="Lyon – Annecy"' : 'placeholder="Vacances d\'été"'))}
-    ${champ('Destination', 'destination', v.destination, 'maxlength="200"')}
+    ${champ('Destination', 'destination', v.destination, 'maxlength="200" data-suggere="region"')}
     <div class="duo">${champ('Départ', 'debut', v.debut, 'type="date"')}${champ(t ? 'Retour (facultatif)' : 'Retour', 'fin', v.fin, 'type="date"')}</div>
     ${puces('Statut', 'statut', t ? [['idee', 'Prévu'], ['realise', 'Fait']] : Object.entries(STATUTS), v.statut)}
     ${t ? '' : chiffre('Budget prévu (€)', 'budget', v.budget)}
@@ -81,7 +81,7 @@ export function retireVoyage(i) {
 export const nomPassage = p => p.lieu ? trouve('lieux', p.lieu)?.nom || '' : p.genre === 'tra' ? [p.de, p.vers].filter(Boolean).join(' → ') || p.type || 'Transport' : p.nom || p.type || 'Frais';
 const ROUTE = ['ev', 'etape', 'tra'];
 const horaire = p => p.genre === 'tra' && p.arrivee ? `${p.heure || '?'} → ${p.arrivee}${p.fin && p.date && p.fin > p.date ? ` (+${ecart(p.date, p.fin)} j)` : ''}` : p.heure;
-const prixPaye = p => p.prix != null && euros(p.prix) + (['ev', 'etape'].includes(p.genre) ? '' : p.paiement === 'oui' ? ' payé' : p.paiement === 'acompte' ? ` dont ${euros(montantPaye(p))} versés` : ' à payer');
+export const prixPaye = p => p.prix != null && argent(p.prix, p.devise) + (p.devise !== 'EUR' ? ` (${euros(Math.round(enEuros(p.prix, p) * 100) / 100)})` : '') + (['ev', 'etape'].includes(p.genre) ? '' : p.paiement === 'oui' ? ' payé' : p.paiement === 'acompte' ? ` dont ${argent(Math.min(p.acompte || 0, p.prix), p.devise)} versés` : ' à payer');
 export const statutPassage = p => p.genre === 'ev' || p.genre === 'etape' ? (p.statut === 'realise' ? 'Fait' : 'Prévu') : STATUTS[p.statut];
 export const ligne = (p, detail, extra = '') => `<div class="ligne"><a href="#/p/${p.id}"><span class="pastille ${p.genre}">${iconePassage(p)}</span>
   <span class="corps"><b>${esc(nomPassage(p))}</b><small>${detail}</small></span></a>${extra}</div>`;

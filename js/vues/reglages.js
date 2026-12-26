@@ -10,7 +10,9 @@ export function vueReglages() {
   <button class="bouton plein" data-act="exporte">Exporter une sauvegarde</button>
   <label class="bouton">Importer une sauvegarde<input type="file" id="import" accept=".json,application/json"></label></section>
   ${perso.length ? `<section class="bloc"><h2>Choix ajoutés</h2><p class="sous">Les fiches qui les utilisent les gardent.</p>${perso.map(([k, l]) => `<h3>${NOMS_LISTES[k]}</h3>${l.map(n => `<div class="ligne"><span class="corps">${esc(n)}</span><button class="mini" data-act="retire-choix" data-k="${k}" data-n="${esc(n)}">Retirer</button></div>`).join('')}`).join('')}</section>` : ''}
-  <section class="bloc"><h2>Ce qui passe par Internet</h2><p>Le fond de carte et la recherche d'adresse interrogent OpenStreetMap, seulement quand on les utilise. Tout le reste fonctionne hors connexion.</p></section>`;
+  <section class="bloc"><h2>Suggestions d'adresses</h2><p>Pendant la saisie d'une ville ou d'une adresse, le texte tapé est envoyé au service Photon, qui propose les lieux correspondants.</p>
+  <label class="bascule"><input type="checkbox" id="suggestions" ${base.suggestions ? 'checked' : ''}> Proposer des adresses</label></section>
+  <section class="bloc"><h2>Ce qui passe par Internet</h2><p>Le fond de carte et la recherche d'adresse interrogent OpenStreetMap, les suggestions d'adresses interrogent Photon, seulement quand on les utilise. Tout le reste fonctionne hors connexion.</p></section>`;
 }
 
 export async function exporte() {

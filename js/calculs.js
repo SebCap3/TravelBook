@@ -23,7 +23,10 @@ export function nombre(v) {
   const n = Number(s);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
-export const euros = n => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+export const argent = (n, devise = 'EUR') => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: devise, minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n).replace(/([,.]\d)(?!\d)/, '$10');
+export const euros = n => argent(n);
+// Taux au sens « 1 € = taux devise », gardé avec chaque dépense : un nouveau taux ne change pas les anciennes.
+export const enEuros = (n, p) => p.devise && p.devise !== 'EUR' ? (n || 0) / p.taux : n || 0;
 export const decimal = n => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n);
 
 // Première adresse web d'un texte partagé (ABRP ajoute parfois une phrase autour du lien).
@@ -69,16 +72,16 @@ export function programme(voyage, tous) {
 
 // Une recharge ou une étape se paie sur place : elle est payée dès qu'elle est faite.
 export function montantPaye(p) {
-  const prix = p.prix || 0;
+  const prix = enEuros(p.prix, p);
   if (p.genre === 'ev' || p.genre === 'etape') return p.statut === 'realise' ? prix : 0;
-  return p.paiement === 'oui' ? prix : p.paiement === 'acompte' ? Math.min(p.acompte || 0, prix) : 0;
+  return p.paiement === 'oui' ? prix : p.paiement === 'acompte' ? Math.min(enEuros(p.acompte, p), prix) : 0;
 }
 // Totaux en centimes pour éviter les écarts d'arrondi. `autres` détaille les frais par catégorie.
 export function depenses(passages) {
   const t = { ev: 0, heb: 0, act: 0, etape: 0, tra: 0, frais: 0 }, autres = {}, c = n => Math.round(n * 100);
   let total = 0, paye = 0;
   for (const p of passages) {
-    const n = c(p.prix || 0);
+    const n = c(enEuros(p.prix, p));
     t[p.genre] += n; total += n; paye += c(montantPaye(p));
     if (p.genre === 'frais') autres[p.type] = (autres[p.type] || 0) + n;
   }

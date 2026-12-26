@@ -18,7 +18,9 @@ const LISTES = {
 };
 export const NOMS_LISTES = { heb: "Types d'hébergement", act: "Types d'activité", com: 'Commodités', plat: 'Plateformes', mode: 'Moyens de transport', frais: 'Catégories de frais' };
 
-const vide = () => ({ voyages: [], lieux: [], passages: [], listes: { heb: [], act: [], com: [], plat: [], mode: [], frais: [] }, modifie: 0, exporte: 0 });
+export const DEVISES = ['EUR', 'CHF', 'GBP', 'USD', 'AED', 'ALL', 'AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'EGP', 'HUF', 'IDR', 'INR', 'ISK', 'JPY', 'KRW', 'MAD', 'MUR', 'MXN', 'NOK', 'NZD', 'PLN', 'RON', 'RSD', 'SEK', 'SGD', 'THB', 'TND', 'TRY', 'VND', 'XOF', 'XPF', 'ZAR'];
+
+const vide = () => ({ taux: {}, suggestions: true, voyages: [], lieux: [], passages: [], listes: { heb: [], act: [], com: [], plat: [], mode: [], frais: [] }, modifie: 0, exporte: 0 });
 
 const txt = (v, max = 4000) => typeof v === 'string' ? v.slice(0, max) : '';
 const num = v => typeof v === 'number' ? nombre(v) : null;
@@ -48,10 +50,13 @@ export function normalise(b) {
     type: txt(p.type, 60), de: txt(p.de, 200), vers: txt(p.vers, 200), numero: txt(p.numero, 100), arrivee: /^\d\d:\d\d$/.test(p.arrivee) ? p.arrivee : '',
     // Avant l'ajout du paiement : ce qui était réalisé est considéré comme payé.
     paiement: parmi(p.paiement, ['non', 'acompte', 'oui'], p.statut === 'realise' ? 'oui' : 'non'), acompte: num(p.acompte),
+    ...(DEVISES.includes(p.devise) && p.devise !== 'EUR' && num(p.taux) ? { devise: p.devise, taux: p.taux } : { devise: 'EUR', taux: null }),
     statut: parmi(p.statut, Object.keys(STATUTS), 'idee'), sens: parmi(p.sens, ['aller', 'place', 'retour'], 'aller'), ordre: num(p.ordre) || 0,
     date: date(p.date), fin: date(p.fin), heure: /^\d\d:\d\d$/.test(p.heure) ? p.heure : '', prix: num(p.prix), kwh: num(p.kwh), minutes: num(p.minutes),
     plateforme: txt(p.plateforme, 60), reference: txt(p.reference, 100), annulation: date(p.annulation), notes: txt(p.notes) }));
   for (const k in r.listes) if (Array.isArray(b.listes?.[k])) r.listes[k] = [...new Set(b.listes[k].map(x => txt(x, 60).trim()).filter(Boolean))];
+  for (const d of DEVISES) if (num(b.taux?.[d])) r.taux[d] = b.taux[d];
+  r.suggestions = b.suggestions !== false;
   r.modifie = num(b.modifie) || 0; r.exporte = num(b.exporte) || 0;
   return r;
 }
