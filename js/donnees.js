@@ -29,6 +29,13 @@ const parmi = (v, l, d) => l.includes(v) ? v : d;
 const id = v => /^[\w-]{1,60}$/.test(v) ? v : null;
 const coord = (v, m) => typeof v === 'number' && Math.abs(v) <= m ? v : null;
 
+// Les premières suggestions écrivaient « rue, code postal ville » dans l'adresse : on range chaque partie dans son champ.
+function rangeAdresse(l) {
+  const m = !l.cp && l.ville && l.adresse.match(/^(?:(.*), )?(\d{4,5}) (.+)$/);
+  if (m && m[3] === l.ville) { l.adresse = m[1] || ''; l.cp = m[2]; }
+  return l;
+}
+
 // Remet des données lues (téléphone ou fichier importé) dans la forme attendue.
 export function normalise(b) {
   const r = vide(), liste = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && id(x.id)) : [];
@@ -37,10 +44,10 @@ export function normalise(b) {
     statut: parmi(v.statut, Object.keys(STATUTS), 'idee'), budget: num(v.budget), abrpAller: lienWeb(v.abrpAller), abrpRetour: lienWeb(v.abrpRetour), notes: txt(v.notes) }));
   r.lieux = liste(b.lieux).filter(l => GENRES[l.genre]).map(l => {
     const lat = coord(l.lat, 90), lon = coord(l.lon, 180), ok = lat !== null && lon !== null;
-    return { id: l.id, genre: l.genre, nom: txt(l.nom, 200) || 'Sans nom', type: txt(l.type, 60), ville: txt(l.ville, 200), adresse: txt(l.adresse, 400), lat: ok ? lat : null, lon: ok ? lon : null,
+    return rangeAdresse({ id: l.id, genre: l.genre, cp: txt(l.cp, 20), pays: txt(l.pays, 100), nom: txt(l.nom, 200) || 'Sans nom', type: txt(l.type, 60), ville: txt(l.ville, 200), adresse: txt(l.adresse, 400), lat: ok ? lat : null, lon: ok ? lon : null,
       lien: lienWeb(l.lien), note: Math.min(5, Math.round(num(l.note) || 0)), refaire: parmi(l.refaire, ['oui', 'non'], ''), commentaire: txt(l.commentaire),
       sortie: txt(l.sortie, 100), bornes: num(l.bornes), puissance: num(l.puissance), tarif: txt(l.tarif, 100), duree: txt(l.duree, 100), cree: num(l.cree) || 0,
-      commodites: Array.isArray(l.commodites) ? l.commodites.filter(c => c && txt(c.nom)).map(c => ({ nom: txt(c.nom, 60), min: num(c.min) })) : [] };
+      commodites: Array.isArray(l.commodites) ? l.commodites.filter(c => c && txt(c.nom)).map(c => ({ nom: txt(c.nom, 60), min: num(c.min) })) : [] });
   });
   // Un trajet isolé n'a que deux statuts : prévu ou fait.
   r.voyages.forEach(v => { if (v.forme === 'trajet' && v.statut === 'reserve') v.statut = 'idee'; });

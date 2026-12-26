@@ -52,8 +52,12 @@ function notePosition(p, texte) {
 
 function choisitSuggestion(c, s) {
   const f = c.form, genre = c.dataset.suggere;
-  c.value = genre === 'adresse' ? s.adresse || s.lieu : genre === 'ville' ? s.ville || s.lieu : s.lieu;
-  if (genre === 'adresse') { if (s.ville) f.ville.value = s.ville; notePosition(s, 'Position : ' + [s.lieu, s.detail].filter(Boolean).join(', ')); }
+  if (genre !== 'adresse' && genre !== 'ville') { c.value = s.lieu; return; }
+  f.ville.value = s.ville || (genre === 'ville' ? s.lieu : ''); f.cp.value = s.cp; f.pays.value = s.pays;
+  if (genre === 'ville') return;
+  f.adresse.value = s.adresse;
+  // Une commune seule est trop imprécise pour placer un repère.
+  if (s.adresse) notePosition(s, 'Position : ' + [s.lieu, s.detail].filter(Boolean).join(', '));
 }
 // Affiche la valeur en euros sous un montant saisi dans une autre devise.
 function equivalent() {
@@ -76,12 +80,12 @@ const actions = {
   ici: async (d, b) => { await occupe(b, 'Localisation…', async () => { F.poseIci(await position()); va('#/l/nouveau?g=ev&ici=1'); }); },
   'pos-gps': async (d, b) => occupe(b, 'Localisation…', async () => { const p = await position(); F.poseIci(p); notePosition(p, 'Position actuelle enregistrée'); }),
   'pos-adresse': async (d, b) => {
-    const f = b.form, q = [f.adresse.value, f.ville.value].map(x => x.trim()).filter(Boolean).join(', ') || f.nom.value.trim(), etat = document.getElementById('etat-position');
+    const f = b.form, v = k => f[k].value.trim(), q = v('adresse') || v('ville') ? [v('adresse'), `${v('cp')} ${v('ville')}`.trim(), v('pays')].filter(Boolean).join(', ') : v('nom'), etat = document.getElementById('etat-position');
     if (!q) { etat.textContent = "Indiquer d'abord une adresse, une ville ou un nom."; return; }
     await occupe(b, 'Recherche…', async () => {
       let l; try { l = await F.chercheAdresse(q); } catch { throw new Error('Recherche impossible. Vérifier la connexion, ou placer le lieu sur la carte.'); }
       if (!l.length) throw new Error('Adresse introuvable. La simplifier, ou placer le lieu sur la carte.');
-      etat.replaceChildren('Choisir le bon résultat :', ...l.map(x => { const e = document.createElement('button'); e.type = 'button'; e.className = 'resultat'; e.textContent = x.nom; e.onclick = () => notePosition(x, 'Position : ' + x.nom); return e; }));
+      etat.replaceChildren('Choisir le bon résultat :', ...l.map(x => { const e = document.createElement('button'); e.type = 'button'; e.className = 'resultat'; e.textContent = x.nom; e.onclick = () => { for (const k of ['cp', 'ville', 'pays']) if (!v(k)) f[k].value = x[k]; notePosition(x, 'Position : ' + x.nom); }; return e; }));
     });
   },
   'pos-carte': async (d, b) => { const f = b.form, p = await C.placeSurCarte(f.lat.value ? { lat: +f.lat.value, lon: +f.lon.value } : null, f.dataset.g); if (p) notePosition(p, 'Position choisie sur la carte'); },

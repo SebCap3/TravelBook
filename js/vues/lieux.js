@@ -13,7 +13,7 @@ const dernier = l => passagesDuLieu(l.id).find(p => p.statut === 'realise')?.dat
 export function selection(g) {
   const { q, f, tri } = filtres[g], mots = sansAccent(q).split(/\s+/).filter(Boolean);
   const l = base.lieux.filter(l => l.genre === g).filter(l => {
-    const t = sansAccent([l.nom, l.ville, l.type, l.adresse, l.sortie, l.commentaire, ...l.commodites.map(c => c.nom)].join(' '));
+    const t = sansAccent([l.nom, l.ville, l.type, l.adresse, l.cp, l.pays, l.sortie, l.commentaire, ...l.commodites.map(c => c.nom)].join(' '));
     if (!mots.every(m => t.includes(m))) return false;
     if (f.has(REFAIRE) && l.refaire !== 'oui') return false;
     const c = [...f].filter(x => x !== REFAIRE);
@@ -64,7 +64,7 @@ export function vueChoisir(g, q) {
 export function vueLieu(i) {
   const l = trouve('lieux', i); if (!l) return null;
   const ps = passagesDuLieu(i), faits = ps.filter(p => p.statut === 'realise');
-  const infos = [[l.genre === 'ev' ? 'Bornes' : '', l.bornes], ['Puissance', l.puissance != null ? `${decimal(l.puissance)} kW` : ''], ['Sortie', l.sortie], ['Type', l.type], ['Ville', l.ville], ['Adresse', l.adresse], ['Tarif', l.tarif], ['Durée', l.duree], ['Avis', l.refaire === 'oui' ? 'À refaire' : l.refaire === 'non' ? 'À éviter' : '']].filter(([k, v]) => k && v != null && v !== '');
+  const infos = [[l.genre === 'ev' ? 'Bornes' : '', l.bornes], ['Puissance', l.puissance != null ? `${decimal(l.puissance)} kW` : ''], ['Sortie', l.sortie], ['Type', l.type], ['Adresse', l.adresse], ['Ville', [l.cp, l.ville].filter(Boolean).join(' ')], ['Pays', l.pays], ['Tarif', l.tarif], ['Durée', l.duree], ['Avis', l.refaire === 'oui' ? 'À refaire' : l.refaire === 'non' ? 'À éviter' : '']].filter(([k, v]) => k && v != null && v !== '');
   const kwh = faits.reduce((s, p) => s + (p.kwh || 0), 0);
   return entete(l.nom, `#/${l.genre}`, `<a class="mini" href="#/l/${i}/modifier">Modifier</a>`) + `${l.note ? `<p class="sous">${etoiles(l.note)}</p>` : ''}
   <div class="actions"><a class="bouton plein ${l.genre}" href="${esc(versPlans(l))}" target="_blank" rel="noopener">Itinéraire</a>${l.lien ? `<a class="bouton" href="${esc(l.lien)}" target="_blank" rel="noopener">Site web</a>` : ''}${l.lat != null ? `<a class="bouton" href="#/carte?l=${i}">Carte</a>` : ''}</div>
@@ -85,7 +85,7 @@ export function formLieu(i, q) {
   return entete(l.id ? 'Modifier la fiche' : GENRES[g].nouveau, l.id ? `#/l/${l.id}` : v ? `#/v/${v}` : q.get('seul') ? `#/choisir/${g}` : `#/${g}`) + `<form data-form="lieu" data-id="${l.id || ''}" data-g="${g}" data-v="${esc(v || '')}" data-s="${esc(q.get('s') || '')}" data-seul="${q.get('seul') ? 1 : ''}">
   ${champ('Nom', 'nom', l.nom, `required maxlength="200" ${g === 'ev' ? 'placeholder="Superchargeur de…"' : ''}`)}
   ${g === 'ev' ? '' : liste('Type', 'type', g, l.type)}
-  <fieldset class="champ lieu"><legend>Emplacement</legend>${champ('Ville', 'ville', l.ville, 'maxlength="200" data-suggere="ville"')}${champ('Adresse', 'adresse', l.adresse, 'maxlength="400" data-suggere="adresse"')}
+  <fieldset class="champ lieu"><legend>Emplacement</legend>${champ('Adresse ou nom du lieu', 'adresse', l.adresse, 'maxlength="400" data-suggere="adresse"')}<div class="duo cpville">${champ('Code postal', 'cp', l.cp, 'maxlength="20"')}${champ('Ville', 'ville', l.ville, 'maxlength="200" data-suggere="ville"')}</div>${champ('Pays', 'pays', l.pays, 'maxlength="100"')}
   <input type="hidden" name="lat" value="${l.lat ?? ''}"><input type="hidden" name="lon" value="${l.lon ?? ''}"><p id="etat-position" class="sous">${l.lat != null ? 'Position enregistrée' : 'Sans position, la fiche n\'apparaît pas sur la carte.'}</p>
   <div class="ajouts"><button type="button" data-act="pos-gps">Ma position</button><button type="button" data-act="pos-adresse">Chercher l'adresse</button><button type="button" data-act="pos-carte">Placer sur la carte</button></div></fieldset>
   ${g === 'ev' ? `${champ('Sortie d\'autoroute', 'sortie', l.sortie, 'maxlength="100" placeholder="A7, sortie 14"')}<div class="duo">${chiffre('Nombre de bornes', 'bornes', l.bornes)}${chiffre('Puissance (kW)', 'puissance', l.puissance)}</div>
@@ -104,7 +104,7 @@ export function enregistreLieu(f, { id, g, v, s, seul }) {
   const n = (k, lib) => { if (t(k) && nombre(t(k)) === null) throw new Error(`${lib} : nombre attendu.`); return nombre(t(k)); };
   if (t('lien') && !lienWeb(t('lien'))) throw new Error("Le site web n'est pas une adresse valide.");
   const commodites = f.getAll('com').map(nom => ({ nom, min: n('min-' + nom, nom) }));
-  const l = { id: id || nouvelId(), genre: g, nom: t('nom') || 'Sans nom', type: t('type'), ville: t('ville'), adresse: t('adresse'), lat: t('lat') ? +t('lat') : null, lon: t('lon') ? +t('lon') : null,
+  const l = { id: id || nouvelId(), genre: g, nom: t('nom') || 'Sans nom', type: t('type'), cp: t('cp'), pays: t('pays'), ville: t('ville'), adresse: t('adresse'), lat: t('lat') ? +t('lat') : null, lon: t('lon') ? +t('lon') : null,
     lien: lienWeb(t('lien')), note: +t('note') || 0, refaire: t('refaire'), commentaire: t('commentaire'), sortie: t('sortie'), bornes: n('bornes', 'Bornes'), puissance: n('puissance', 'Puissance'),
     tarif: t('tarif'), duree: t('duree'), cree: av?.cree || Date.now(), commodites };
   if (t('typeAutre')) l.type = ajouteChoix(g, t('typeAutre'));
@@ -120,8 +120,8 @@ export function retireLieu(i) {
 }
 
 export async function chercheAdresse(q) {
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&q=' + encodeURIComponent(q));
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=fr&q=' + encodeURIComponent(q));
   if (!r.ok) throw new Error();
-  return (await r.json()).map(x => ({ nom: String(x.display_name), lat: +(+x.lat).toFixed(6), lon: +(+x.lon).toFixed(6) })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+  return (await r.json()).map(x => ({ nom: String(x.display_name), cp: x.address?.postcode || '', ville: x.address?.city || x.address?.town || x.address?.village || x.address?.municipality || '', pays: x.address?.country || '', lat: +(+x.lat).toFixed(6), lon: +(+x.lon).toFixed(6) })).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
 }
 export { position };

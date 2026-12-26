@@ -26,7 +26,7 @@ export const icone = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${TRACES[
 export const entete = (titre, retour, droite = '') => `<header class="tete">${retour ? `<a class="rond" href="${esc(retour)}" aria-label="Retour">${icone('retour')}</a>` : ''}<h1>${esc(titre)}</h1>${droite}</header>`;
 export const etoiles = n => n ? `<span class="etoiles" role="img" aria-label="${n} sur 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>` : '';
 export const versPlans = l => {
-  const q = l.lat != null ? `${l.lat},${l.lon}` : [l.adresse || l.nom, l.ville].filter(Boolean).join(', ');
+  const q = l.lat != null ? `${l.lat},${l.lon}` : [l.adresse || l.nom, [l.cp, l.ville].filter(Boolean).join(' '), l.pays].filter(Boolean).join(', ');
   return 'https://maps.apple.com/?dirflg=d&daddr=' + encodeURIComponent(q);
 };
 

@@ -1,7 +1,7 @@
 # TravelBook
 
 Carnet de voyage pour iPhone : voyages, stations de recharge, hébergements, activités et carte.
-Aucun compte ni serveur : les données restent sur le téléphone, jamais dans ce dépôt. L'application fonctionne hors ligne une fois ouverte, sauf le fond de carte et la recherche d'adresse (OpenStreetMap), et les suggestions d'adresses (Photon).
+Aucun compte ni serveur : les données restent sur le téléphone, jamais dans ce dépôt. L'application fonctionne hors ligne une fois ouverte, sauf le fond de carte et la recherche d'adresse (OpenStreetMap), et les suggestions d'adresses (Photon, puis géocodage IGN).
 
 ## Mise en ligne
 

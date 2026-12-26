@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../js/calculs.js';
 import { normalise } from '../js/donnees.js';
-import { lisPhoton } from '../js/adresses.js';
+import { lisPhoton, lisIgn, tentatives } from '../js/adresses.js';
 
 const p = x => ({ genre: 'act', date: '', fin: '', heure: '', ordre: 0, prix: null, statut: 'idee', annulation: '', ...x });
 
@@ -77,6 +77,18 @@ test('suggestions : adresse, ville et réponse abîmée', () => {
     { properties: { housenumber: '12', street: 'Rue du Lac', postcode: '74000', city: 'Annecy', country: 'France', osm_value: 'house' }, geometry: { coordinates: [6.13, 45.9] } },
     { properties: { name: 'Annecy', state: 'Auvergne-Rhône-Alpes', country: 'France', osm_value: 'city' }, geometry: { coordinates: [6.12, 45.89] } },
     { properties: { name: 'X' } }] });
-  assert.equal(l.length, 2); assert.equal(l[0].adresse, '12 Rue du Lac, 74000 Annecy'); assert.equal(l[0].ville, 'Annecy'); assert.equal(l[1].ville, 'Annecy');
+  assert.equal(l.length, 2); assert.equal(l[0].adresse, '12 Rue du Lac'); assert.deepEqual([l[0].cp, l[0].ville, l[0].pays], ['74000', 'Annecy', 'France']); assert.equal(l[1].adresse, ''); assert.equal(l[1].ville, 'Annecy');
   assert.deepEqual(lisPhoton(null), []);
+});
+test('suggestions IGN et ordre des recherches', () => {
+  const l = lisIgn({ features: [{ properties: { type: 'municipality', name: 'Auxerre', city: 'Auxerre', postcode: '89000' }, geometry: { coordinates: [3.57, 47.8] } }, { properties: { type: 'street', name: 'Rue de Paris', city: 'Auxerre', postcode: '89000' }, geometry: { coordinates: [3.57, 47.8] } }] });
+  assert.deepEqual([l[0].adresse, l[0].ville, l[0].cp], ['', 'Auxerre', '89000']); assert.equal(l[1].adresse, 'Rue de Paris');
+  const u = (...a) => tentatives(...a).map(x => new URL(x[0])).map(x => [x.host.split('.')[0], x.searchParams.get('q')].join(':'));
+  assert.deepEqual(u('Auxerre', 'adresse', 'Poitiers'), ['photon:Auxerre, Poitiers', 'data:Auxerre, Poitiers', 'photon:Auxerre', 'data:Auxerre']);
+  assert.deepEqual(u('Genève', 'ville', '', 'Suisse'), ['photon:Genève']);
+});
+test('ancienne adresse sur une ligne : code postal et ville séparés', () => {
+  const f = x => { const l = normalise({ lieux: [{ id: 'l', genre: 'act', nom: 'N', ...x }] }).lieux[0]; return [l.adresse, l.cp, l.ville]; };
+  assert.deepEqual(f({ adresse: 'Futuroscope, Avenue René Monory, 86360 Chasseneuil-du-Poitou', ville: 'Chasseneuil-du-Poitou' }), ['Futuroscope, Avenue René Monory', '86360', 'Chasseneuil-du-Poitou']);
+  assert.deepEqual(f({ adresse: '12 rue du Lac', ville: 'Annecy' }), ['12 rue du Lac', '', 'Annecy']);
 });
